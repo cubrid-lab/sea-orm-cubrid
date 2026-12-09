@@ -14,9 +14,11 @@
 [![GitHub stars](https://img.shields.io/github/stars/cubrid-lab/sea-orm-cubrid)](https://github.com/cubrid-lab/sea-orm-cubrid)
 <!-- BADGES:END -->
 
-SeaORM backend crate for CUBRID via SeaORM's `ProxyDatabaseTrait`.
+Experimental SeaORM proxy adapter for CUBRID. The current implementation uses SeaORM's MySQL SQL-generation mode with a native CUBRID transport; a CUBRID-native ORM backend is not yet implemented.
 
 ## Installation
+
+Registry availability and clean external dependency resolution remain subject to [#1](https://github.com/cubrid-lab/sea-orm-cubrid/issues/1); the following is the intended registry-based dependency declaration, not verification of a published package.
 
 ```toml
 [dependencies]
@@ -47,40 +49,38 @@ async fn main() -> Result<(), DbErr> {
 
 ```mermaid
 flowchart TD
-    A[Application] --> B[SeaORM]
-    B --> C[sea-orm-cubrid\nProxyDatabaseTrait]
-    C --> D[cubrid-client\nSync Client]
+    A[Application] --> B[SeaORM: current MySQL SQL generation]
+    B --> C[CubridProxy]
+    C --> D[Tokio mutex and cubrid-tokio async client]
     D --> E[CAS Protocol]
     E --> F[CUBRID Server]
-
-    C -. async to sync bridge via spawn_blocking .-> D
 ```
 
 ```mermaid
 sequenceDiagram
     participant App as Application
-    participant ORM as SeaORM (async)
-    participant Proxy as sea-orm-cubrid (ProxyDatabaseTrait)
-    participant Client as cubrid-client (sync)
-    participant CAS as CAS Protocol
+    participant ORM as SeaORM
+    participant Proxy as CubridProxy
+    participant Client as cubrid-tokio
     participant DB as CUBRID Server
-
-    App->>ORM: Entity/query API call
-    ORM->>Proxy: execute/query with Statement
-    Proxy->>Proxy: spawn_blocking delegation
-    Proxy->>Client: sync execute/query
-    Client->>CAS: wire protocol request
-    CAS->>DB: brokered SQL execution
-    DB-->>CAS: result set / status
-    CAS-->>Client: protocol response
-    Client-->>Proxy: rows / affected count
-    Proxy-->>ORM: ProxyRow / ExecResult
-    ORM-->>App: async result
+    App->>ORM: Entity/query API
+    ORM->>Proxy: Statement (current MySQL generation)
+    Proxy->>Proxy: Convert values and acquire client mutex
+    Proxy->>Client: await query/execute
+    Client->>DB: CAS request
+    DB-->>Client: CAS response
+    Client-->>Proxy: Result rows or affected count
+    Proxy-->>ORM: ProxyRow or ProxyExecResult
+    ORM-->>App: Result
 ```
 
 - SeaORM SQL generation uses `DbBackend::MySql` for CUBRID-compatible SQL.
 - `CubridProxy` converts `Statement` values and query result rows.
 - `tokio::sync::Mutex` protects shared async client state.
+
+## Current limitations and proposed native backend
+
+The current `Database::connect_proxy(DbBackend::MySql, ...)` path is not a CUBRID-native SQL compiler. Native backend feasibility is tracked in [#28](https://github.com/cubrid-lab/sea-orm-cubrid/issues/28), [#38](https://github.com/cubrid-lab/sea-orm-cubrid/issues/38) and [#44](https://github.com/cubrid-lab/sea-orm-cubrid/issues/44). Transaction failures may be lost through the current proxy interface ([#32](https://github.com/cubrid-lab/sea-orm-cubrid/issues/32)); generated IDs are not verified ([#33](https://github.com/cubrid-lab/sea-orm-cubrid/issues/33)). Do not rely on these paths for production transactional guarantees. Real database integration is tracked in [#31](https://github.com/cubrid-lab/sea-orm-cubrid/issues/31). The manifest declares Rust 1.88; verified minimum support remains tracked in [#26](https://github.com/cubrid-lab/sea-orm-cubrid/issues/26).
 
 ## Type Mapping
 
@@ -105,7 +105,7 @@ sequenceDiagram
 
 ### Why does this use `DbBackend::MySql`?
 
-SeaORM and SeaQuery already provide robust MySQL SQL generation, which is the closest backend family to CUBRID syntax for common ORM operations.
+This is a limitation of the current proxy implementation, not a guarantee of CUBRID SQL compatibility. The proposed native backend must not depend on foreign SQL generation; see the linked feasibility issues.
 
 ### Do I need a patched SeaORM?
 

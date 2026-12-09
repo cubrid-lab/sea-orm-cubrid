@@ -1,23 +1,17 @@
 # Roadmap
 
-> **Last updated**: 2026-03-20
->
-> This roadmap reflects current priorities.
+## Development status: paused
 
-## Links
+The current experimental SeaORM proxy implementation is retained for reference. New native SeaORM implementation and release work is paused while the Rust ecosystem evaluates an independent Diesel backend (`diesel-cubrid`, planned). This does not establish Diesel feasibility or transfer SeaORM-specific API contracts.
 
-- 📋 [GitHub Milestones](https://github.com/cubrid-lab/sea-orm-cubrid/milestones)
+## Conditions for reconsidering SeaORM
 
-## Next Release — v1.0.0 — Stable Release
+- A supported upstream CUBRID-native SQL generation extension (#28, #38, #44).
+- Error-bearing public transactions (#32) and verified generated IDs (#33).
+- Actual CUBRID integration and external Cargo consumer verification (#31, #1).
 
-- Full entity generation support for CUBRID schemas
-- Migration support with SeaORM CLI
-- API stability guarantees
-- Published to crates.io (blocked on cubrid-rs publishing first)
-- Comprehensive documentation and examples
+The existing issues, PRs, releases and research remain preserved. No 1.0 or other release is scheduled. Critical reports may still be assessed.
 
-## Compatibility
+## Historical compatibility target
 
-- Rust 1.88+ (edition 2021)
-- SeaORM 1.x
-- CUBRID 10.2–11.4 (via cubrid-rs driver)
+Rust 1.88+ (declared, minimum unverified), SeaORM 1.x, and CUBRID via cubrid-rs. No live database support range is established by current offline CI.

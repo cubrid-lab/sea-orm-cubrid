@@ -14,7 +14,9 @@
 [![GitHub stars](https://img.shields.io/github/stars/cubrid-lab/sea-orm-cubrid)](https://github.com/cubrid-lab/sea-orm-cubrid)
 <!-- BADGES:END -->
 
-SeaORM backend crate for CUBRID via SeaORM's `ProxyDatabaseTrait`.
+Experimental SeaORM proxy adapter for CUBRID via `ProxyDatabaseTrait`.
+
+> **Development status: paused.** CUBRID Lab is prioritizing a separate Diesel-based native Rust ORM feasibility project (`diesel-cubrid`, planned). The existing SeaORM implementation and research remain available; no new SeaORM features or release are planned until the upstream native SQL and transaction extension blockers are resolved. The current proxy uses `DbBackend::MySql` and does not establish native CUBRID ORM or reliable transaction support. See [#28](https://github.com/cubrid-lab/sea-orm-cubrid/issues/28), [#32](https://github.com/cubrid-lab/sea-orm-cubrid/issues/32) and [#38](https://github.com/cubrid-lab/sea-orm-cubrid/issues/38).
 
 ## Installation
 

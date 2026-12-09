@@ -49,6 +49,8 @@ Key characteristics:
 - No custom SQL builder.
 - Async-safe shared client via `Arc<tokio::sync::Mutex<_>>`.
 
+The current `DbBackend::MySql` SQL-generation path is a limitation, not the proposed CUBRID-native target (#28, #38, #44). Keep current and proposed diagrams separate; update support claims with actual implementation, tests and release evidence. See #32 for transaction errors and #33 for generated IDs.
+
 ## Module Responsibilities
 
 - `src/lib.rs`: public API, `connect()`, module exports

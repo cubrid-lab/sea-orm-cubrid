@@ -16,4 +16,4 @@ The current 0.1.x source is an experimental async SeaORM proxy over CUBRID. Its 
 
 ## Compatibility evidence
 
-The manifest declares Rust 1.88 and SeaORM 1.x. Current CI uses stable Rust and offline tests; a CUBRID version support range has not been demonstrated by those tests. SeaORM 2.x feasibility is research, not a supported dependency. No 1.0 date or release commitment is implied.
+Declared compatibility target: Rust 1.88+ (not yet verified at the minimum) and SeaORM 1.x. Current CI uses stable Rust and offline tests; a CUBRID version support range has not been demonstrated by those tests. SeaORM 2.x feasibility is research, not a supported dependency. No 1.0 date or release commitment is implied.

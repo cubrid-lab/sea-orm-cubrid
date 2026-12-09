@@ -24,20 +24,19 @@ Registry availability and clean external dependency resolution remain subject to
 [dependencies]
 sea-orm = { version = "1", features = ["proxy"] }
 sea-orm-cubrid = "0.1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
 ## Quick Start
 
 ```rust,no_run
-use sea_orm::{EntityTrait, DbErr};
+use sea_orm::DbErr;
 
 #[tokio::main]
 async fn main() -> Result<(), DbErr> {
     let db = sea_orm_cubrid::connect("cubrid://dba:@localhost:33000/demodb").await?;
 
-    // Use SeaORM as usual.
-    // let models = cake::Entity::find().all(&db).await?;
-
+    // Connection smoke check only; ORM SQL and transactions are not verified.
     db.ping().await?;
     Ok(())
 }
@@ -74,7 +73,7 @@ sequenceDiagram
     ORM-->>App: Result
 ```
 
-- SeaORM SQL generation uses `DbBackend::MySql` for CUBRID-compatible SQL.
+- SeaORM currently generates SQL using `DbBackend::MySql`; compatibility with CUBRID is not guaranteed.
 - `CubridProxy` converts `Statement` values and query result rows.
 - `tokio::sync::Mutex` protects shared async client state.
 

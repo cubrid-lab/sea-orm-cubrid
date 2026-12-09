@@ -61,5 +61,9 @@ jobs:
           assert ".".join(actual.split(".")[:2]) == declared, (actual, declared)
           print(f"Declared MSRV {declared}; compiler {actual}")
           PY
+      # Keep the stable lane on ordinary dependency resolution. On MSRV, prefer
+      # compatible transitive versions; this does not bypass rust-version checks.
       - name: Check all targets and features on MSRV
+        env:
+          CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
         run: cargo check --all-targets --all-features

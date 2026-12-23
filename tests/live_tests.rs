@@ -97,3 +97,19 @@ async fn no_generated_id_is_reported() {
         .await
         .expect("drop");
 }
+
+#[tokio::test]
+#[ignore = "needs a CUBRID server"]
+async fn zoned_values_keep_their_zone() {
+    let dsn = std::env::var("CUBRID_DSN").expect("live tests need CUBRID_DSN");
+    let db = sea_orm_cubrid::connect(&dsn).await.expect("connect");
+    let row = db
+        .query_one(sql(
+            "SELECT DATETIMETZ'2026-12-22 09:30:00.123 -05:00' AS at",
+        ))
+        .await
+        .expect("select")
+        .expect("one row");
+    let text: String = row.try_get("", "at").expect("at");
+    assert_eq!(text, "2026-12-22 09:30:00.123 -05:00");
+}

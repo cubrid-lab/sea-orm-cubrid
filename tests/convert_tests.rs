@@ -210,6 +210,12 @@ fn sea_to_cubrid_null_of_unmapped_variants_is_null() {
         SeaValue::Uuid(None),
         SeaValue::BigDecimal(None),
         SeaValue::TimeDate(None),
+        SeaValue::ChronoDateTimeLocal(None),
+        SeaValue::ChronoDateTimeWithTimeZone(None),
+        SeaValue::TimeTime(None),
+        SeaValue::TimeDateTime(None),
+        SeaValue::TimeDateTimeWithTimeZone(None),
+        SeaValue::Decimal(None),
     ];
     for value in nulls {
         assert_eq!(

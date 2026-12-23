@@ -105,11 +105,11 @@ async fn zoned_values_keep_their_zone() {
     let db = sea_orm_cubrid::connect(&dsn).await.expect("connect");
     let row = db
         .query_one(sql(
-            "SELECT DATETIMETZ'2026-12-22 09:30:00.123 -05:00' AS at",
+            "SELECT DATETIMETZ'2026-12-22 09:30:00.123 -05:00' AS zoned",
         ))
         .await
         .expect("select")
         .expect("one row");
-    let text: String = row.try_get("", "at").expect("at");
+    let text: String = row.try_get("", "zoned").expect("zoned");
     assert_eq!(text, "2026-12-22 09:30:00.123 -05:00");
 }

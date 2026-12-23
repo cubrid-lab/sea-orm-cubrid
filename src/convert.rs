@@ -44,6 +44,10 @@ pub fn sea_value_to_cubrid(value: &SeaValue) -> CubridValue {
             .as_ref()
             .map(|v| CubridValue::Bytes((**v).to_owned()))
             .unwrap_or(CubridValue::Null),
+        // Variants without their own mapping are sent as text. A null of such a
+        // variant must still be NULL: its text form is the string "NULL", which
+        // would be bound as an ordinary string parameter.
+        other if *other == other.as_null() => CubridValue::Null,
         _ => CubridValue::String(value.to_string()),
     }
 }

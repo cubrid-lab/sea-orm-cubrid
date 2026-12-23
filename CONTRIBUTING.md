@@ -26,6 +26,10 @@ credits. Where the release-note style permits it, use separate
 `reported by @handle` wording when useful. Never fabricate reporter
 identity or dilute project release-note provenance requirements.
 
+## Proposed release and correctness contract
+
+Review the [release policy](docs/RELEASE_POLICY.md), [engineering invariants](docs/ENGINEERING_INVARIANTS.md), [development setup](docs/DEVELOPMENT_SETUP.md), and [ADR index](docs/adr/README.md). The decisions remain Proposed until explicit approval; a documentation merge does not establish native ORM, live database or release readiness. Existing review, CI and contributor rules remain intact.
+
 ## Development Setup
 
 ### Prerequisites

@@ -49,6 +49,11 @@ Key characteristics:
 - No custom SQL builder.
 - Async-safe shared client via `Arc<tokio::sync::Mutex<_>>`.
 
+New SeaORM features and releases are paused (see `ROADMAP.md`); fixes, tests and
+documentation continue. The current `DbBackend::MySql` SQL-generation path is a
+limitation, not a CUBRID-native target (#28, #38, #44). See #32 for transaction
+errors and #33 for generated IDs.
+
 ## Module Responsibilities
 
 - `src/lib.rs`: public API, `connect()`, module exports

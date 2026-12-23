@@ -20,13 +20,20 @@ Experimental SeaORM proxy adapter for CUBRID. The current implementation uses Se
 
 ## Installation
 
-Registry availability and clean external dependency resolution remain subject to [#1](https://github.com/cubrid-lab/sea-orm-cubrid/issues/1); the following is the intended registry-based dependency declaration, not verification of a published package.
+**This crate and the `cubrid-rs` crates are not published on crates.io.** Depend on
+a reviewed Git revision (dependency resolution for external consumers is tracked in
+[#1](https://github.com/cubrid-lab/sea-orm-cubrid/issues/1)):
 
 ```toml
 [dependencies]
 sea-orm = { version = "1", features = ["proxy"] }
-sea-orm-cubrid = "0.1"
+sea-orm-cubrid = { git = "https://github.com/cubrid-lab/sea-orm-cubrid", rev = "<commit>" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[patch.crates-io]
+cubrid-protocol = { git = "https://github.com/cubrid-lab/cubrid-rs" }
+cubrid-client = { git = "https://github.com/cubrid-lab/cubrid-rs" }
+cubrid-tokio = { git = "https://github.com/cubrid-lab/cubrid-rs" }
 ```
 
 ## Quick Start
@@ -81,7 +88,7 @@ sequenceDiagram
 
 ## Current limitations and proposed native backend
 
-The current `Database::connect_proxy(DbBackend::MySql, ...)` path is not a CUBRID-native SQL compiler. Native backend feasibility is tracked in [#28](https://github.com/cubrid-lab/sea-orm-cubrid/issues/28), [#38](https://github.com/cubrid-lab/sea-orm-cubrid/issues/38) and [#44](https://github.com/cubrid-lab/sea-orm-cubrid/issues/44). Transaction failures may be lost through the current proxy interface ([#32](https://github.com/cubrid-lab/sea-orm-cubrid/issues/32)); generated IDs are not verified ([#33](https://github.com/cubrid-lab/sea-orm-cubrid/issues/33)). Do not rely on these paths for production transactional guarantees. Real database integration is tracked in [#31](https://github.com/cubrid-lab/sea-orm-cubrid/issues/31). The manifest declares Rust 1.88; verified minimum support remains tracked in [#26](https://github.com/cubrid-lab/sea-orm-cubrid/issues/26).
+The current `Database::connect_proxy(DbBackend::MySql, ...)` path is not a CUBRID-native SQL compiler. Native backend feasibility is tracked in [#28](https://github.com/cubrid-lab/sea-orm-cubrid/issues/28), [#38](https://github.com/cubrid-lab/sea-orm-cubrid/issues/38) and [#44](https://github.com/cubrid-lab/sea-orm-cubrid/issues/44). Transaction failures may be lost through the current proxy interface ([#32](https://github.com/cubrid-lab/sea-orm-cubrid/issues/32)); every execute currently returns `last_insert_id = 0` instead of the generated ID ([#33](https://github.com/cubrid-lab/sea-orm-cubrid/issues/33)). Do not rely on these paths for production transactional guarantees. Real database integration is tracked in [#31](https://github.com/cubrid-lab/sea-orm-cubrid/issues/31). The manifest declares Rust 1.88; verified minimum support remains tracked in [#26](https://github.com/cubrid-lab/sea-orm-cubrid/issues/26).
 
 ## Type Mapping
 

@@ -32,6 +32,9 @@ Release Please reads the commit subjects on `main`. With the [required merge set
 
 ## Releasing
 
+> **On hold.** SeaORM development is paused ([ROADMAP](../ROADMAP.md)). Do not merge
+> the open Release PR, tag or publish until the maintainer lifts the pause.
+
 1. **Release PR.** After a releasable commit lands on `main`, the workflow opens `chore(main): release X.Y.Z` from the head branch `release-please--branches--main--components--sea-orm-cubrid`. It bumps `version` in `Cargo.toml`, `.release-please-manifest.json` and `CHANGELOG.md`. (`Cargo.lock` is not committed in this repository, so there is none to update.) A version is not released because the PR exists.
 2. **CI on the Release PR.** `ci.yml` runs fmt, clippy, tests and coverage on every PR. **When the PR was created with `GITHUB_TOKEN`, no CI runs automatically** (GitHub does not trigger workflows from `GITHUB_TOKEN` events): close and reopen the PR so the checks run. Never merge with a failed or missing check.
 3. **Release notes first.** Write the curated `docs/releases/vX.Y.Z.md` ([RELEASE_NOTES_QUALITY.md](RELEASE_NOTES_QUALITY.md)) in a separate `docs:` PR and merge it. This can regenerate the Release PR (when a new releasable commit lands or the UTC date changes).

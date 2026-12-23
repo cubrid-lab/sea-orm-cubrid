@@ -218,26 +218,49 @@ async fn query_handles_empty_results() {
     assert!(rows.is_empty());
 }
 
+// A row with more values than column metadata entries has values that no
+// column name can reach. They used to share the key "column", so all but the
+// last were dropped. The query now fails instead of losing values silently.
 #[tokio::test]
-async fn query_handles_column_mismatch() {
+async fn query_rejects_values_without_column_metadata() {
     let mock = MockClient {
         query_columns: vec![col("only_col", DataType::Int)],
         query_rows: vec![vec![
             CubridValue::Int(10),
             CubridValue::String("extra".to_owned()),
+            CubridValue::String("another".to_owned()),
         ]],
         ..Default::default()
     };
     let proxy = CubridProxy::new(mock);
 
-    let rows = proxy
+    let err = proxy
         .query(empty_statement("SELECT * FROM user"))
         .await
-        .expect("query should pass");
+        .expect_err("values without column names must not be dropped");
+    assert!(err.to_string().contains("column metadata"), "{err}");
+}
 
-    assert_eq!(rows.len(), 1);
-    assert!(rows[0].values.contains_key("only_col"));
-    assert!(rows[0].values.contains_key("column"));
+// SeaORM rows are keyed by column name, so two result columns with the same
+// name (for example `SELECT a.id, b.id`) cannot both be kept. The later value
+// used to replace the earlier one silently. The query now fails and names the
+// duplicate so the caller can alias it.
+#[tokio::test]
+async fn query_rejects_duplicate_column_names() {
+    let mock = MockClient {
+        query_columns: vec![col("id", DataType::Int), col("id", DataType::Int)],
+        query_rows: vec![vec![CubridValue::Int(1), CubridValue::Int(2)]],
+        ..Default::default()
+    };
+    let proxy = CubridProxy::new(mock);
+
+    let err = proxy
+        .query(empty_statement("SELECT a.id, b.id FROM a JOIN b"))
+        .await
+        .expect_err("duplicate column names must not overwrite values");
+    let message = err.to_string();
+    assert!(message.contains("duplicate column name"), "{message}");
+    assert!(message.contains("`id`"), "{message}");
 }
 
 #[tokio::test]

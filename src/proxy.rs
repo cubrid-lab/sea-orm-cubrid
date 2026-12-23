@@ -45,7 +45,6 @@ pub trait CubridClient: Send + Sync {
     fn set_auto_commit(&mut self, auto_commit: bool);
 }
 
-#[cfg(not(tarpaulin_include))]
 #[async_trait]
 impl CubridClient for cubrid_tokio::Client {
     async fn query(

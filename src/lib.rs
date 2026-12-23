@@ -18,7 +18,6 @@ pub use error::{into_db_err, CubridProxyError};
 pub use proxy::{CubridClient, CubridProxy};
 
 /// Connect a SeaORM [`DatabaseConnection`] to CUBRID using a DSN.
-#[cfg(not(tarpaulin_include))]
 pub async fn connect(dsn: &str) -> Result<DatabaseConnection, DbErr> {
     let client = cubrid_tokio::Client::connect(dsn)
         .await

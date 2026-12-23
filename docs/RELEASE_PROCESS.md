@@ -30,6 +30,28 @@ Release Please reads the commit subjects on `main`. With the [required merge set
 
 **PRs do not edit `CHANGELOG.md`.** Release Please writes each version section from the Conventional Commit subjects merged since the last release and inserts it above `## [0.1.0]`. Describe user-visible and breaking changes in the PR title and description instead; type `BREAKING CHANGE: <what to do>` into the blank squash commit body while merging if a breaking change needs an explanation.
 
+## Compatibility policy
+
+The public contract is more than Rust signatures: the `CubridProxy` /
+`CubridClient` API, how values and errors are mapped, the SQL sent for
+transactions, and the minimum Rust, SeaORM and `cubrid-rs` versions. While the
+version is 0.x, Cargo treats each minor version as incompatible.
+
+| Change | Release while 0.x |
+|:---|:---|
+| Fix that keeps the documented behaviour, such as rejecting duplicate columns that lost data | patch |
+| New required `CubridClient` method, changed value or error mapping, raised minimum Rust or a new SeaORM major | minor (`!` in the PR title, with migration notes) |
+| Widening a dependency range after tests pass with it | patch |
+
+Every behaviour change needs a regression test. Remove public items only after
+marking them deprecated in an earlier release, unless keeping them is unsafe.
+1.0.0 requires a settled transaction error contract (#32), generated ids (#33)
+and published dependencies (#1).
+
+A range in `Cargo.toml` is not proof it was tested. Currently tested: the SeaORM
+1.x and `cubrid-rs` main resolved by CI, Rust 1.88 and stable, and CUBRID 11.4 for
+the cases in `tests/live_tests.rs`. Nothing is published to crates.io.
+
 ## Releasing
 
 > **On hold.** SeaORM development is paused ([ROADMAP](../ROADMAP.md)). Do not merge

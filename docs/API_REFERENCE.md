@@ -185,7 +185,9 @@ let result = client.query(&sql, &params).await.map_err(into_db_err)?;
 
 ## Limitations
 
-- No `RETURNING` clause — `last_insert_id` always returns `0` in `ProxyExecResult`
+- No `RETURNING` clause and no generated ids: `last_insert_id` is always `0`, so
+  SeaORM reports `RecordNotInserted` for an auto-increment insert although the row
+  is stored. Set the primary key explicitly (#33)
 - No native JSON type support
 - No native boolean — mapped through `Bool` value conversion
 - Date/time values are returned as formatted strings, not native types

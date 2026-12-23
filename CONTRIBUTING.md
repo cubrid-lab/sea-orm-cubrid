@@ -70,6 +70,42 @@ image digest and fails if no live test ran. Each test uses its own table. To
 diagnose another server version, point `CUBRID_DSN` at it; only 11.4 is checked
 routinely. A change to CUBRID behaviour needs a live case.
 
+Coverage of the offline tests is printed in the summary of the CI `test` job. No
+threshold is enforced, and it says nothing about live database behaviour.
+
+## Temporary tooling
+
+Prefer running a one-off step by hand over committing it. Commit a temporary
+script, debug helper or repair workflow only when it must be reviewed or
+repeated, without a permanent CI job unless the risk warrants it. State next to
+it, or in the PR:
+
+- [ ] purpose, owner and the open issue in this repository that tracks it
+- [ ] the event that ends it, or when to review it
+- [ ] what to keep, and what SeaORM conversion or transaction behaviour the
+  cleanup must not change
+
+When that event happens, the owner records a retain-or-remove decision in the
+issue after checking callers, tests, CI and release documents. Release tooling,
+reproducible tests and diagnostic utilities that are in use are not temporary.
+
+Example: `scripts/reconcile_historical_release_bodies.py` corrects the body of an
+already published release. It is reviewed when
+[historical body repair](docs/HISTORICAL_RELEASE_BODY_REPAIRS.md) has no release
+left to correct; until then `sync-release-notes.yml` tests it.
+
+## Triage checklist
+
+- [ ] Evidence is real and in this repository's scope; no duplicate issue or
+  overlapping PR.
+- [ ] One type label; compare with all open issues, then one
+  `priority: critical/high/medium/low` and one `size: XS/S/M/L/XL`.
+- [ ] Split `size: XL` work; do not auto-close trackers.
+- [ ] Read the labels back, then remove `status: needs triage`.
+
+Issues created with a workflow's `GITHUB_TOKEN` do not trigger the intake
+workflow, so attach the label when creating them.
+
 ## Code Style
 
 This project uses `rustfmt` for formatting and `clippy` for linting.

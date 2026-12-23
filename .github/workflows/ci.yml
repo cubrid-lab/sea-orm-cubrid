@@ -127,10 +127,56 @@ jobs:
           CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
         run: cargo check --all-targets --all-features
 
+  live:
+    name: live CUBRID (11.4)
+    needs: impact
+    if: ${{ always() && needs.impact.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    services:
+      cubrid:
+        image: cubrid/cubrid:11.4
+        env:
+          CUBRID_DB: testdb
+        ports:
+          - 33000:33000
+        options: >-
+          --health-cmd "csql -u dba testdb -c 'SELECT 1'"
+          --health-interval 15s
+          --health-timeout 10s
+          --health-retries 10
+          --health-start-period 30s
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Record and check the CUBRID server identity
+        run: |
+          set -euo pipefail
+          id=$(docker ps --filter "ancestor=cubrid/cubrid:11.4" -q | head -n 1)
+          [[ -n "$id" ]] || { echo "::error::CUBRID service container not found"; exit 1; }
+          rel=$(docker exec "$id" bash -lc 'cubrid_rel' | grep -m1 '^CUBRID')
+          digest=$(docker image inspect cubrid/cubrid:11.4 --format '{{index .RepoDigests 0}}')
+          printf 'Server: %s\nImage: %s\n' "$rel" "$digest" | tee -a "$GITHUB_STEP_SUMMARY"
+          [[ "$rel" == "CUBRID 11.4"[.\ ]* ]] || { echo "::error::Expected CUBRID 11.4, got: $rel"; exit 1; }
+      - name: Run live tests
+        env:
+          # Point this at another server to diagnose a version difference.
+          CUBRID_DSN: "cubrid://dba:@localhost:33000/testdb"
+        run: |
+          set -euo pipefail
+          cargo test --test live_tests -- --ignored 2>&1 | tee "$RUNNER_TEMP/live-tests.log"
+          cargo tree --depth 1 | tee -a "$GITHUB_STEP_SUMMARY"
+          # A lane in which nothing ran is not a passing lane.
+          passed=$(awk '/^test result: ok\./ {n += $4} END {print n + 0}' "$RUNNER_TEMP/live-tests.log")
+          echo "Live tests passed: $passed" | tee -a "$GITHUB_STEP_SUMMARY"
+          [[ "$passed" -gt 0 ]] || { echo "::error::No live CUBRID test ran"; exit 1; }
+
   ci-gate:
     name: CI gate
     if: always()
-    needs: [impact, docs-check, lint, test, msrv]
+    needs: [impact, docs-check, lint, test, msrv, live]
     runs-on: ubuntu-latest
     env:
       IMPACT: ${{ needs.impact.result }}
@@ -139,6 +185,7 @@ jobs:
       J1: ${{ needs.lint.result }}
       J2: ${{ needs.test.result }}
       J3: ${{ needs.msrv.result }}
+      J4: ${{ needs.live.result }}
     steps:
       - name: Require selected jobs to pass
         shell: bash
@@ -148,7 +195,7 @@ jobs:
           if [[ "$DOCS_ONLY" == true ]]; then
             [[ "$DOCS_CHECK" == success ]] || { echo "::error::Docs check: $DOCS_CHECK"; exit 1; }
           fi
-          for result in "$J1" "$J2" "$J3"; do
+          for result in "$J1" "$J2" "$J3" "$J4"; do
             if [[ "$DOCS_ONLY" == true ]]; then
               [[ "$result" == skipped || "$result" == success ]] || exit 1
             else

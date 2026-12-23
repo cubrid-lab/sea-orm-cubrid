@@ -10,10 +10,13 @@ use tokio::sync::Mutex;
 struct MockClient {
     last_sql: Option<String>,
     last_params: Vec<CubridValue>,
-    begin_count: usize,
     commit_count: usize,
     rollback_count: usize,
     ping_count: usize,
+    /// Every statement and transaction call, in order.
+    log: Arc<Mutex<Vec<String>>>,
+    manual_commit: bool,
+    fail_commit: bool,
     query_rows: Vec<Vec<CubridValue>>,
     query_columns: Vec<ColumnMetaData>,
     affected_rows: u64,
@@ -53,17 +56,16 @@ impl CubridClient for MockClient {
             return Err(cubrid_tokio::Error::ConnectionClosed);
         }
 
-        if sql == "BEGIN" {
-            self.begin_count += 1;
-            return Ok(0);
-        }
+        let mode = if self.manual_commit { "manual" } else { "auto" };
+        self.log.lock().await.push(format!("{mode}: {sql}"));
 
         Ok(self.affected_rows)
     }
 
     async fn commit(&mut self) -> Result<(), cubrid_tokio::Error> {
         self.commit_count += 1;
-        if self.fail {
+        self.log.lock().await.push("COMMIT".to_owned());
+        if self.fail || self.fail_commit {
             return Err(cubrid_tokio::Error::ConnectionClosed);
         }
         Ok(())
@@ -71,10 +73,19 @@ impl CubridClient for MockClient {
 
     async fn rollback(&mut self) -> Result<(), cubrid_tokio::Error> {
         self.rollback_count += 1;
+        self.log.lock().await.push("ROLLBACK".to_owned());
         if self.fail {
             return Err(cubrid_tokio::Error::ConnectionClosed);
         }
         Ok(())
+    }
+
+    fn auto_commit(&self) -> bool {
+        !self.manual_commit
+    }
+
+    fn set_auto_commit(&mut self, auto_commit: bool) {
+        self.manual_commit = !auto_commit;
     }
 
     async fn ping(&mut self) -> Result<String, cubrid_tokio::Error> {
@@ -314,31 +325,121 @@ impl CubridClient for SharedMockClient {
     async fn ping(&mut self) -> Result<String, cubrid_tokio::Error> {
         self.0.lock().await.ping().await
     }
+
+    fn auto_commit(&self) -> bool {
+        self.0.try_lock().map_or(true, |mock| mock.auto_commit())
+    }
+
+    fn set_auto_commit(&mut self, auto_commit: bool) {
+        if let Ok(mut mock) = self.0.try_lock() {
+            mock.set_auto_commit(auto_commit);
+        }
+    }
+}
+
+fn logged_proxy(mock: MockClient) -> (CubridProxy<MockClient>, Arc<Mutex<Vec<String>>>) {
+    let log = mock.log.clone();
+    (CubridProxy::new(mock), log)
+}
+
+async fn run(proxy: &CubridProxy<MockClient>, sql: &str) {
+    proxy
+        .execute(empty_statement(sql))
+        .await
+        .expect("execute should pass");
 }
 
 #[tokio::test]
-async fn begin_commit_rollback_via_shared_mock() {
-    let mock = Arc::new(Mutex::new(MockClient::default()));
-    let proxy = CubridProxy::new(SharedMockClient(mock.clone()));
+async fn a_transaction_turns_auto_commit_off_until_it_ends() {
+    let (proxy, log) = logged_proxy(MockClient::default());
 
     proxy.begin().await;
-    {
-        let guard = mock.lock().await;
-        assert_eq!(guard.begin_count, 1);
-        assert_eq!(guard.last_sql.as_deref(), Some("BEGIN"));
-    }
-
+    run(&proxy, "a").await;
     proxy.commit().await;
-    {
-        let guard = mock.lock().await;
-        assert_eq!(guard.commit_count, 1);
-    }
-
+    proxy.begin().await;
+    run(&proxy, "b").await;
     proxy.rollback().await;
-    {
-        let guard = mock.lock().await;
-        assert_eq!(guard.rollback_count, 1);
+    run(&proxy, "c").await;
+    // Without an open transaction these do nothing.
+    proxy.commit().await;
+    proxy.rollback().await;
+
+    assert_eq!(
+        *log.lock().await,
+        ["manual: a", "COMMIT", "manual: b", "ROLLBACK", "auto: c"]
+    );
+}
+
+#[tokio::test]
+async fn nested_transactions_are_savepoints() {
+    let (proxy, log) = logged_proxy(MockClient::default());
+
+    proxy.begin().await;
+    proxy.begin().await;
+    proxy.rollback().await;
+    proxy.begin().await;
+    proxy.commit().await;
+    proxy.commit().await;
+
+    assert_eq!(
+        *log.lock().await,
+        [
+            "manual: SAVEPOINT sea_orm_cubrid_1",
+            "manual: ROLLBACK TO SAVEPOINT sea_orm_cubrid_1",
+            "manual: SAVEPOINT sea_orm_cubrid_1",
+            "COMMIT"
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_dropped_transaction_is_rolled_back_before_the_next_statement() {
+    let (proxy, log) = logged_proxy(MockClient::default());
+
+    proxy.begin().await;
+    run(&proxy, "abandoned").await;
+    proxy.start_rollback();
+    run(&proxy, "next").await;
+
+    assert_eq!(
+        *log.lock().await,
+        ["manual: abandoned", "ROLLBACK", "auto: next"]
+    );
+}
+
+// SeaORM cannot receive an error from `commit`, so every later call must.
+#[tokio::test]
+async fn a_failed_commit_makes_the_connection_unusable() {
+    let (proxy, log) = logged_proxy(MockClient {
+        fail_commit: true,
+        ..Default::default()
+    });
+
+    proxy.begin().await;
+    proxy.commit().await;
+
+    for message in [
+        proxy.ping().await.expect_err("ping").to_string(),
+        proxy
+            .execute(empty_statement("later"))
+            .await
+            .expect_err("execute")
+            .to_string(),
+        proxy
+            .query(empty_statement("later"))
+            .await
+            .expect_err("query")
+            .to_string(),
+    ] {
+        assert!(message.contains("COMMIT failed"), "{message}");
     }
+    proxy.begin().await;
+    proxy.commit().await;
+    assert_eq!(
+        *log.lock().await,
+        ["COMMIT"],
+        "nothing runs after the failure"
+    );
 }
 
 #[tokio::test]

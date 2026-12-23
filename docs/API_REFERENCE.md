@@ -89,6 +89,8 @@ pub trait CubridClient: Send + Sync {
     async fn rollback(&mut self) -> Result<(), CubridError>;
 
     async fn ping(&mut self) -> Result<String, CubridError>;
+    fn auto_commit(&self) -> bool;
+    fn set_auto_commit(&mut self, auto_commit: bool);
 }
 ```
 
@@ -98,6 +100,8 @@ pub trait CubridClient: Send + Sync {
 | `execute` | `Result<u64, CubridError>` | Execute a statement, return affected row count |
 | `commit` | `Result<(), CubridError>` | Commit the active transaction |
 | `rollback` | `Result<(), CubridError>` | Roll back the active transaction |
+| `auto_commit` | `bool` | Current auto-commit mode |
+| `set_auto_commit` | `()` | Change the mode for later statements |
 | `ping` | `Result<String, CubridError>` | Ping the database server |
 
 **Built-in implementation**: `cubrid_tokio::Client` implements `CubridClient`.
@@ -185,5 +189,11 @@ let result = client.query(&sql, &params).await.map_err(into_db_err)?;
 - No native JSON type support
 - No native boolean — mapped through `Bool` value conversion
 - Date/time values are returned as formatted strings, not native types
-- Transaction `begin` uses raw `"BEGIN"` SQL (CUBRID interprets this correctly)
-- DDL is auto-committed by CUBRID (not transactional)
+- A transaction turns auto-commit off until COMMIT or ROLLBACK; nested
+  transactions are savepoints
+- SeaORM's proxy interface returns no error from `begin`, `commit` or `rollback`.
+  A failed commit still returns `Ok`; every later call on that connection then
+  fails with the original error (#32)
+- The interface does not identify the transaction a statement belongs to: use one
+  transaction at a time per connection
+- DDL is transactional: it can be rolled back

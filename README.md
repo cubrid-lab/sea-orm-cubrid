@@ -9,7 +9,6 @@
 <!-- BADGES:START -->
 [![crates.io](https://img.shields.io/crates/v/sea-orm-cubrid.svg)](https://crates.io/crates/sea-orm-cubrid)
 [![CI](https://github.com/cubrid-lab/sea-orm-cubrid/actions/workflows/ci.yml/badge.svg)](https://github.com/cubrid-lab/sea-orm-cubrid/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/badge/coverage-95%25%2B-brightgreen.svg)](https://github.com/cubrid-lab/sea-orm-cubrid)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/cubrid-lab/sea-orm-cubrid)](https://github.com/cubrid-lab/sea-orm-cubrid)
 <!-- BADGES:END -->
@@ -88,7 +87,7 @@ sequenceDiagram
 
 ## Current limitations and proposed native backend
 
-The current `Database::connect_proxy(DbBackend::MySql, ...)` path is not a CUBRID-native SQL compiler. Native backend feasibility is tracked in [#28](https://github.com/cubrid-lab/sea-orm-cubrid/issues/28), [#38](https://github.com/cubrid-lab/sea-orm-cubrid/issues/38) and [#44](https://github.com/cubrid-lab/sea-orm-cubrid/issues/44). Transaction failures may be lost through the current proxy interface ([#32](https://github.com/cubrid-lab/sea-orm-cubrid/issues/32)); every execute currently returns `last_insert_id = 0` instead of the generated ID ([#33](https://github.com/cubrid-lab/sea-orm-cubrid/issues/33)). Do not rely on these paths for production transactional guarantees. Real database integration is tracked in [#31](https://github.com/cubrid-lab/sea-orm-cubrid/issues/31). The manifest declares Rust 1.88; verified minimum support remains tracked in [#26](https://github.com/cubrid-lab/sea-orm-cubrid/issues/26).
+The current `Database::connect_proxy(DbBackend::MySql, ...)` path is not a CUBRID-native SQL compiler. Native backend feasibility is tracked in [#28](https://github.com/cubrid-lab/sea-orm-cubrid/issues/28), [#38](https://github.com/cubrid-lab/sea-orm-cubrid/issues/38) and [#44](https://github.com/cubrid-lab/sea-orm-cubrid/issues/44). Transaction failures may be lost through the current proxy interface ([#32](https://github.com/cubrid-lab/sea-orm-cubrid/issues/32)); every execute currently returns `last_insert_id = 0`, so SeaORM reports `RecordNotInserted` for an auto-increment insert **even though the row is stored**: set the primary key explicitly and do not retry blindly ([#33](https://github.com/cubrid-lab/sea-orm-cubrid/issues/33)). Do not rely on these paths for production transactional guarantees. Real database integration is tracked in [#31](https://github.com/cubrid-lab/sea-orm-cubrid/issues/31). The manifest declares Rust 1.88; verified minimum support remains tracked in [#26](https://github.com/cubrid-lab/sea-orm-cubrid/issues/26).
 
 ## Type Mapping
 
@@ -121,7 +120,10 @@ No. This crate uses the public proxy extension pattern from SeaORM.
 
 ### Does this crate include live-database tests?
 
-No. Test coverage is offline and deterministic.
+No. CI runs offline tests and a small live suite (`tests/live_tests.rs`:
+transactions and the generated-id limitation) against CUBRID 11.4. Other server
+versions and ORM operations are not verified. Run the live suite with
+`CUBRID_DSN=cubrid://dba:@localhost:33000/testdb cargo test --test live_tests -- --ignored`.
 
 ## Roadmap
 

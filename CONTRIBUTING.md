@@ -46,7 +46,7 @@ cargo test --all-targets --all-features
 
 ## Running Tests
 
-### Offline tests (the current CI contract)
+### Offline tests
 
 ```bash
 cargo test --all-targets --all-features
@@ -54,13 +54,21 @@ cargo fmt --all --check
 cargo clippy --all-targets --all-features -- -D warnings
 ```
 
-The current `tests/` modules verify conversion, proxy forwarding and error
-mapping without a live database. This repository does **not** have a
-`docker-compose.yml` or a live-DB CI job today. Do not report
-`cargo test` or mock proxy tests as proof of a real CUBRID transaction.
-If the change needs CUBRID behavior evidence, record a separately arranged
-live run, environment and limitations; adding an actual integration lane
-requires its own scoped issue and reviewed PR.
+These verify conversion, proxy forwarding and error mapping without a database.
+Do not report them as proof of real CUBRID behaviour.
+
+### Live tests (CUBRID 11.4)
+
+```bash
+docker run -d --name so-cubrid -e CUBRID_DB=testdb -p 33000:33000 cubrid/cubrid:11.4
+CUBRID_DSN=cubrid://dba:@localhost:33000/testdb cargo test --test live_tests -- --ignored
+docker rm -f so-cubrid
+```
+
+CI runs them in the `live CUBRID (11.4)` job, which records the server version and
+image digest and fails if no live test ran. Each test uses its own table. To
+diagnose another server version, point `CUBRID_DSN` at it; only 11.4 is checked
+routinely. A change to CUBRID behaviour needs a live case.
 
 ## Code Style
 

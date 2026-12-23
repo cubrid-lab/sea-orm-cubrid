@@ -38,6 +38,12 @@ impl CubridClient for ConnectMockClient {
     async fn ping(&mut self) -> Result<String, cubrid_tokio::Error> {
         Ok("ok".to_owned())
     }
+
+    fn auto_commit(&self) -> bool {
+        true
+    }
+
+    fn set_auto_commit(&mut self, _auto_commit: bool) {}
 }
 
 #[tokio::test]

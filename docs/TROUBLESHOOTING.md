@@ -115,9 +115,17 @@ SeaORM generates MySQL-compatible SQL because `sea-orm-cubrid` uses `DbBackend::
 
 ## Transaction Issues
 
-### DDL not rolling back
+### "connection unusable after a failed transaction step"
 
-**Expected behavior**: CUBRID auto-commits DDL statements. Schema changes cannot be rolled back within a transaction.
+A `BEGIN` savepoint, `COMMIT` or `ROLLBACK` failed. SeaORM's proxy interface
+cannot return that error from `commit`, so later calls report it instead. The
+outcome of the transaction is unknown: reconnect and check the data before
+repeating any write.
+
+### Statements joining a transaction
+
+One connection has one session. Do not run other statements or transactions on it
+while a transaction is open; they become part of that transaction.
 
 ### Transaction isolation
 

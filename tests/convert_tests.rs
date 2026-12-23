@@ -335,3 +335,22 @@ fn cubrid_to_sea_preserves_column_name() {
     let (name, _) = cubrid_value_to_sea(&CubridValue::Null, "");
     assert_eq!(name, "");
 }
+
+#[test]
+fn cubrid_to_sea_zoned_values_keep_the_zone() {
+    let value = CubridValue::DatetimeTz {
+        year: 2026,
+        month: 12,
+        day: 22,
+        hour: 9,
+        minute: 30,
+        second: 0,
+        ms: 123,
+        zone: "+09:00".to_owned(),
+    };
+    let (_, result) = cubrid_value_to_sea(&value, "at");
+    assert_eq!(
+        result,
+        SeaValue::String(Some(Box::new("2026-12-22 09:30:00.123 +09:00".to_owned())))
+    );
+}

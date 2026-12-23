@@ -14,4 +14,4 @@ Bug fixes, tests and documentation of the existing proxy continue. The existing 
 
 ## Historical compatibility target
 
-Rust 1.88+ (declared, minimum unverified), SeaORM 1.x, and CUBRID via cubrid-rs. No live database support range is established by current offline CI.
+Rust 1.88+ (checked by CI), SeaORM 1.x, and CUBRID via cubrid-rs. No live database support range is established by current offline CI.

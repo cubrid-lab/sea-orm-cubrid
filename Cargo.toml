@@ -22,9 +22,6 @@ thiserror = "2"
 [dev-dependencies]
 tokio = { version = "1", features = ["full"] }
 
-[lints.rust]
-unexpected_cfgs = { level = "allow", check-cfg = ['cfg(coverage)'] }
-
 [patch.crates-io]
 cubrid-protocol = { git = "https://github.com/cubrid-lab/cubrid-rs", package = "cubrid-protocol" }
 cubrid-client = { git = "https://github.com/cubrid-lab/cubrid-rs", package = "cubrid-client" }

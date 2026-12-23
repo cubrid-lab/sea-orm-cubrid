@@ -97,10 +97,40 @@ jobs:
       - name: coverage
         run: cargo llvm-cov --all-features --workspace --lcov --output-path lcov.info
 
+  msrv:
+    name: Declared Rust MSRV
+    needs: impact
+    if: ${{ always() && needs.impact.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install declared Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.88"
+      - uses: Swatinem/rust-cache@v2
+      - name: Check manifest and compiler agree
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          import tomllib
+          with open("Cargo.toml", "rb") as file:
+              declared = tomllib.load(file)["package"]["rust-version"]
+          actual = subprocess.check_output(["rustc", "--version"], text=True).split()[1]
+          assert ".".join(actual.split(".")[:2]) == declared, (actual, declared)
+          print(f"Declared MSRV {declared}; compiler {actual}")
+          PY
+      # Keep the stable lane on ordinary dependency resolution. On MSRV, prefer
+      # compatible transitive versions; this does not bypass rust-version checks.
+      - name: Check all targets and features on MSRV
+        env:
+          CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
+        run: cargo check --all-targets --all-features
+
   ci-gate:
     name: CI gate
     if: always()
-    needs: [impact, docs-check, lint, test]
+    needs: [impact, docs-check, lint, test, msrv]
     runs-on: ubuntu-latest
     env:
       IMPACT: ${{ needs.impact.result }}
@@ -108,6 +138,7 @@ jobs:
       DOCS_CHECK: ${{ needs.docs-check.result }}
       J1: ${{ needs.lint.result }}
       J2: ${{ needs.test.result }}
+      J3: ${{ needs.msrv.result }}
     steps:
       - name: Require selected jobs to pass
         shell: bash
@@ -117,7 +148,7 @@ jobs:
           if [[ "$DOCS_ONLY" == true ]]; then
             [[ "$DOCS_CHECK" == success ]] || { echo "::error::Docs check: $DOCS_CHECK"; exit 1; }
           fi
-          for result in "$J1" "$J2"; do
+          for result in "$J1" "$J2" "$J3"; do
             if [[ "$DOCS_ONLY" == true ]]; then
               [[ "$result" == skipped || "$result" == success ]] || exit 1
             else

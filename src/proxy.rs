@@ -1,12 +1,12 @@
 //! Proxy implementation that bridges SeaORM to `cubrid-tokio`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::Arc;
 
 use async_trait::async_trait;
 use cubrid_protocol::value::Value as CubridValue;
-use sea_orm::{DbErr, ProxyDatabaseTrait, ProxyExecResult, ProxyRow, Statement};
+use sea_orm::{DbErr, ProxyDatabaseTrait, ProxyExecResult, ProxyRow, RuntimeErr, Statement};
 use tokio::sync::Mutex;
 
 use crate::convert::{cubrid_value_to_sea, sea_value_to_cubrid};
@@ -98,22 +98,41 @@ where
         (statement.sql.clone(), params)
     }
 
-    fn map_rows(result: cubrid_tokio::QueryResult) -> Vec<ProxyRow> {
+    /// Convert driver rows into SeaORM rows, which are maps keyed by column name.
+    ///
+    /// A map cannot hold two values under one name, so a result with duplicate
+    /// column names, or with more values in a row than column metadata entries,
+    /// would silently lose values. Both cases return an error instead; alias the
+    /// columns in SQL (for example `SELECT a.id AS a_id, b.id AS b_id`) to fix
+    /// a duplicate.
+    fn map_rows(result: cubrid_tokio::QueryResult) -> Result<Vec<ProxyRow>, DbErr> {
+        let mut seen = BTreeSet::new();
+        for column in &result.columns {
+            if !seen.insert(column.name.as_str()) {
+                return Err(DbErr::Query(RuntimeErr::Internal(format!(
+                    "duplicate column name `{}` in query result; alias the columns so each name is unique",
+                    column.name
+                ))));
+            }
+        }
+
         let mut proxy_rows = Vec::with_capacity(result.rows.len());
         for row in &result.rows {
+            if row.len() > result.columns.len() {
+                return Err(DbErr::Query(RuntimeErr::Internal(format!(
+                    "query result row has {} values but only {} column metadata entries",
+                    row.len(),
+                    result.columns.len()
+                ))));
+            }
             let mut values = BTreeMap::new();
-            for (index, value) in row.iter().enumerate() {
-                let col_name = if index < result.columns.len() {
-                    result.columns[index].name.as_str()
-                } else {
-                    "column"
-                };
-                let (col_name, sea_val) = cubrid_value_to_sea(value, col_name);
+            for (column, value) in result.columns.iter().zip(row) {
+                let (col_name, sea_val) = cubrid_value_to_sea(value, &column.name);
                 values.insert(col_name, sea_val);
             }
             proxy_rows.push(ProxyRow { values });
         }
-        proxy_rows
+        Ok(proxy_rows)
     }
 }
 
@@ -126,7 +145,7 @@ where
         let (sql, params) = Self::convert_statement(&statement);
         let mut client = self.client.lock().await;
         let result = client.query(&sql, &params).await.map_err(into_db_err)?;
-        Ok(Self::map_rows(result))
+        Self::map_rows(result)
     }
 
     async fn execute(&self, statement: Statement) -> Result<ProxyExecResult, DbErr> {

@@ -187,11 +187,43 @@ fn sea_to_cubrid_big_unsigned_overflows_i64() {
     );
 }
 
+// A non-null value of a variant without its own mapping is sent as its text.
 #[test]
 fn sea_to_cubrid_fallback_unknown_variant() {
-    let val = SeaValue::ChronoDate(None);
+    let date = sea_orm::prelude::Date::from_ymd_opt(2026, 12, 22).unwrap();
+    let val = SeaValue::ChronoDate(Some(Box::new(date)));
     let result = sea_value_to_cubrid(&val);
     assert!(matches!(result, CubridValue::String(_)));
+}
+
+// A null value must stay a database NULL for every variant. The text fallback
+// would otherwise render a typed null as the four-character string "NULL" and
+// bind it as a normal string parameter.
+#[test]
+fn sea_to_cubrid_null_of_unmapped_variants_is_null() {
+    let nulls = [
+        SeaValue::ChronoDate(None),
+        SeaValue::ChronoTime(None),
+        SeaValue::ChronoDateTime(None),
+        SeaValue::ChronoDateTimeUtc(None),
+        SeaValue::Json(None),
+        SeaValue::Uuid(None),
+        SeaValue::BigDecimal(None),
+        SeaValue::TimeDate(None),
+        SeaValue::ChronoDateTimeLocal(None),
+        SeaValue::ChronoDateTimeWithTimeZone(None),
+        SeaValue::TimeTime(None),
+        SeaValue::TimeDateTime(None),
+        SeaValue::TimeDateTimeWithTimeZone(None),
+        SeaValue::Decimal(None),
+    ];
+    for value in nulls {
+        assert_eq!(
+            sea_value_to_cubrid(&value),
+            CubridValue::Null,
+            "typed null was not sent as NULL: {value:?}"
+        );
+    }
 }
 
 #[test]

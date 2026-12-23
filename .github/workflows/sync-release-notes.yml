@@ -1,0 +1,33 @@
+name: Validate historical release notes
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/releases/**"
+      - "scripts/reconcile_historical_release_bodies.py"
+      - "scripts/test_reconcile_historical_release_bodies.py"
+      - ".github/workflows/sync-release-notes.yml"
+  pull_request:
+    paths:
+      - "docs/releases/**"
+      - "scripts/reconcile_historical_release_bodies.py"
+      - "scripts/test_reconcile_historical_release_bodies.py"
+      - ".github/workflows/sync-release-notes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate versioned release descriptions
+        run: python3 scripts/release_notes_quality.py
+      - name: Run offline historical body repair guard fixtures
+        run: python3 -m unittest discover -s scripts -p test_reconcile_historical_release_bodies.py -v

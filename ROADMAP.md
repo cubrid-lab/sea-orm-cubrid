@@ -2,7 +2,7 @@
 
 ## Development status: paused
 
-The current experimental SeaORM proxy implementation is retained for reference. New native SeaORM implementation and release work is paused while the Rust ecosystem evaluates an independent Diesel backend (`diesel-cubrid`, planned). This does not establish Diesel feasibility or transfer SeaORM-specific API contracts.
+The current experimental SeaORM proxy implementation is retained for reference. New SeaORM features, including the native backend, and releases are paused while the Rust ecosystem evaluates an independent Diesel backend (`diesel-cubrid`, planned). This does not establish Diesel feasibility or transfer SeaORM-specific API contracts.
 
 ## Conditions for reconsidering SeaORM
 

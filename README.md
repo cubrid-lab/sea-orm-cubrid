@@ -125,7 +125,7 @@ No. Test coverage is offline and deterministic.
 
 ## Roadmap
 
-See [`ROADMAP.md`](ROADMAP.md) for this project's direction and next milestones.
+See [`ROADMAP.md`](ROADMAP.md) for the pause status and the conditions for reconsidering it.
 
 
 ## Ecosystem

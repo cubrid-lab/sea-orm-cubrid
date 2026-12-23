@@ -1,6 +1,6 @@
 # Release process
 
-This crate uses [Release Please](https://github.com/googleapis/release-please) (release type **rust**) to **propose** each release in a reviewed pull request. Release Please never tags, creates a GitHub Release or publishes to crates.io: those stay manual maintainer steps. `sea-orm-cubrid` is not published on crates.io yet (it depends on unpublished `cubrid-rs` crates through `[patch.crates-io]`, see [ROADMAP.md](../ROADMAP.md)), so the git tag and GitHub Release are the release record.
+This crate uses [Release Please](https://github.com/googleapis/release-please) (release type **rust**) to **propose** each release in a reviewed pull request. Release Please never tags, creates a GitHub Release or publishes to crates.io: those stay manual maintainer steps. `sea-orm-cubrid` is not published on crates.io yet (it depends on unpublished `cubrid-rs` crates through `[patch.crates-io]`, see [#1](https://github.com/cubrid-lab/sea-orm-cubrid/issues/1)), so the git tag and GitHub Release are the release record.
 
 ## Files
 
@@ -22,7 +22,7 @@ Release Please reads the commit subjects on `main`. With the [required merge set
 | `feat!:`, `fix!:` or a `BREAKING CHANGE:` footer | **minor** (0.1.0 → 0.2.0) | major |
 | `docs:`, `style:`, `refactor:`, `test:`, `build:`, `ci:`, `chore:` | no release on their own, not listed in the CHANGELOG | same |
 
-`bump-minor-pre-major: true` keeps a breaking change before 1.0 a minor bump, as Cargo's SemVer rules treat `0.y` minor versions as incompatible. Without it Release Please would turn the first breaking change into 1.0.0, while the [v1.0.0 milestone](../ROADMAP.md) still has open requirements. Choose 1.0.0 deliberately, for example with a `Release-As: 1.0.0` commit footer.
+`bump-minor-pre-major: true` keeps a breaking change before 1.0 a minor bump, as Cargo's SemVer rules treat `0.y` minor versions as incompatible. Without it Release Please would turn the first breaking change into 1.0.0, while the API and compatibility contract are still open. Choose 1.0.0 deliberately, for example with a `Release-As: 1.0.0` commit footer.
 
 **Silently dropped commits.** Release Please's commit parser throws on some commit bodies, for example a line that starts with a nested call such as `where(eq(...`. Such a commit is left out of the version calculation and the CHANGELOG without an error. The blank squash message setting below (instead of the list of branch commits) makes this less likely; reviewers still compare the Release PR's entries with the PRs merged since the last release and add anything missing by hand.
 

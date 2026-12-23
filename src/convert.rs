@@ -93,6 +93,10 @@ pub fn cubrid_value_to_sea(value: &CubridValue, col_name: &str) -> (String, SeaV
         } => SeaValue::String(Some(Box::new(format!(
             "{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}.{ms:03}"
         )))),
+        // The driver formats these with their zone, so none of it is lost.
+        zoned @ (CubridValue::TimestampTz { .. } | CubridValue::DatetimeTz { .. }) => {
+            SeaValue::String(Some(Box::new(zoned.to_string())))
+        }
     };
 
     (col_name.to_owned(), sea_value)
